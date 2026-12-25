@@ -1,0 +1,13 @@
+# Must match your Worker's name in Cloudflare, or a second Worker is created.
+name = "whale-watching"
+main = "dist/worker.js"
+compatibility_date = "2026-11-01"
+
+[build]
+command = "node build.mjs"
+watch_dir = "src"
+
+[[kv_namespaces]]
+binding = "QUIZZES"
+# Storage & Databases > KV in the Cloudflare dashboard shows this ID.
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

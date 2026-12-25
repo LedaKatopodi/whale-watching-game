@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Whale Watching</title>
+<meta name="claude:search" content="A quiz maker and party game in the style of Krillion, the rare-answer trivia game. A person writes questions, sorts accepted answers into five tiers named after whales, from humpback near the surface to Cuvier's beaked whale in the deep, and shares a link or code. Friends type answers against a timer, score more for rarer ones, and share their results. Hand-drawn whales in navy ink on pale paper.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Mulish:wght@400;600;800&display=swap">
+<style>
+/* Navy ink on paper. --w0 to --w4 are the water, surface to deep; --b0 to --b4 are the whales in it. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fd,#0c1633);--ink:light-dark(#16244f,#e6ecfb);--soft:light-dark(#4c5b86,#a9b7de);--panel:light-dark(#fff,#16234a);--line:light-dark(#16244f,#8ea2d8);--go:light-dark(#1d3172,#c9d7fb);--on-go:light-dark(#fff,#101c42);--bad:light-dark(#9a2741,#ffb3c0);
+--w0:#dce6f8;--w1:#b3c6ec;--w2:#7189c4;--w3:#324a8c;--w4:#141f49;--b0:#7f97cf;--b1:#22336e;--b2:#dbe5fa;--b3:#a9bce8;--b4:#7c90c9;
+--rough:255px 18px 225px 16px/16px 225px 18px 255px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Mulish,"Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,h3,.hand{font-family:"Caveat Brush","Segoe Print",cursive;font-weight:400}
+h1,h2,h3{line-height:1.05;margin:0;text-wrap:balance;overflow-wrap:anywhere}h1{font-size:clamp(46px,8vw,76px)}h2{font-size:clamp(34px,5.5vw,48px)}h3{font-size:27px}p{margin:0}
+main{max-width:1080px;margin:auto;padding:20px 16px 56px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-height:48px;padding:10px 16px;border:2px solid var(--line);border-radius:var(--rough);background:var(--panel)}
+button{min-height:48px;padding:10px 20px;border:2px solid var(--line);border-radius:var(--rough);background:var(--panel);font-weight:600;cursor:pointer}
+button:hover:enabled{background:color-mix(in srgb,var(--w1) 35%,var(--panel))}
+button.go,button.go:hover:enabled{background:var(--go);border-color:var(--go);color:var(--on-go);font-weight:800}
+button.plain,button.plain:hover:enabled{border-color:transparent;background:none;text-decoration:underline;padding-inline:8px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--w2);outline-offset:3px}
+label{display:block;font-weight:600;margin-bottom:4px}.soft{color:var(--soft)}.bad{color:var(--bad);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.stack{display:grid;gap:18px}
+.tier0,.tier1{color:#16244f;--lin:#16244f}.tier2,.tier3,.tier4{color:#fff;--lin:#0f1a42}.tier3,.tier4{--lin:#eaf0ff}
+.tier0{background:var(--w0);--body:var(--b0)}.tier1{background:var(--w1);--body:var(--b1)}.tier2{background:var(--w2);--body:var(--b2);color:#0d1738}.tier3{background:var(--w3);--body:var(--b3);--lin:#0f1a42}.tier4{background:var(--w4);--body:var(--b4);--lin:#eaf0ff}
+.whale{display:block;overflow:visible}.whale .body{fill:var(--body)}.whale .ln{fill:none;stroke:var(--lin);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.whale .hair{stroke-width:1.3}.whale .pale{fill:#f3f6ff}.whale .dot{fill:var(--lin)}
+#toast{position:fixed;inset:auto 16px 16px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:var(--rough);display:flex;gap:14px;align-items:center;z-index:9}
+#toast button{min-height:36px;padding:4px 10px;background:none;border-color:currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wob" color-interpolation-filters="sRGB" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="1" seed="4"/><feDisplacementMap in="SourceGraphic" xChannelSelector="R" yChannelSelector="G" scale="7"/></filter></svg>
+<main>
+<style>
+header{display:flex;align-items:center;margin-bottom:22px;min-height:48px}
+#brand{padding:0;border:0;background:none;font:400 27px/1 "Caveat Brush","Segoe Print",cursive}
+</style>
+<header><button id="brand">Whale Watching</button></header>
+
+<style>
+#home .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,5vw,60px);align-items:center}
+#sea{position:relative;padding-top:92px}
+#sky{position:absolute;left:0;right:0;top:0;height:104px;width:100%}
+#boat{position:absolute;left:52%;top:4px;width:112px;animation:rock 6s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes rock{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg) translateY(3px)}}
+.layer{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:10px;padding:14px 20px 16px;min-height:104px}
+.layer .wave{position:absolute;left:0;top:-11px;width:100%;height:12px;display:block}
+.layer:nth-child(odd) .whale{order:-1}.layer:nth-child(odd) div{text-align:right}
+.layer .hand{font-size:25px;line-height:1.05}.layer div span{display:block}.layer small{font-size:15px}
+.layer:last-child{border-radius:0 0 60px 34px/0 0 26px 40px}
+#mine{margin-top:48px}#mine li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:2px dashed var(--soft)}
+#mine ul{list-style:none;padding:0;margin:12px 0 0}#mine li>div{flex:1 1 220px;overflow-wrap:anywhere}
+#join{display:flex;gap:10px}#join input{flex:1}
+@media(max-width:680px){#home .top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="home">
+  <div class="top">
+    <div class="stack">
+      <h1>Whale Watching</h1>
+      <p>Make a quiz for your friends. Obvious answers only spot a humpback near the surface. The rarest ones find the whale that hides three kilometres down.</p>
+      <div class="row"><button class="go" id="newBtn">Make a quiz</button></div>
+      <form id="joinForm"><label for="codeIn">Got a code or link?</label>
+        <div id="join"><input id="codeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste it here"><button id="joinBtn">Play</button></div>
+        <p id="joinMsg" class="bad" role="status"></p></form>
+    </div>
+    <div id="sea">
+      <svg id="boat" viewBox="0 0 120 100" aria-hidden="true"><g fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 66c30 5 66 5 102-3-4 14-11 24-19 29-22 4-46 4-64 0-9-5-16-15-19-26Z" fill="var(--panel)"/><path d="M15 76c28 5 62 4 89-2"/><path d="M56 66C57 46 57 26 56 9"/><path d="M62 14c16 11 28 26 34 43-12 3-24 3-34 2 1-15 1-30 0-45Z" fill="#b3c6ec"/><path d="M50 22c-8 12-16 24-23 34 8 3 16 3 23 2 1-12 1-24 0-36Z" fill="var(--panel)"/><path d="M56 9c6-4 11 2 17-2-1 4-1 6 0 9-6 3-11-2-17 1"/><path d="M70 22l9 32M80 34l5 21" stroke-width="1.3"/></g></svg>
+      <svg id="sky" viewBox="0 0 400 104" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div id="layers"></div>
+    </div>
+  </div>
+  <div id="mine" hidden><h3>Your quizzes</h3><p class="soft">Remembered in this browser only.</p><ul id="mineList"></ul></div>
+</section>
+
+<style>
+.meta{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}
+#tabs{display:flex;flex-wrap:wrap;gap:8px}#tabs button{min-width:48px;padding:8px 14px}#tabs button[aria-current=true]{background:var(--go);color:var(--on-go);border-color:var(--go)}#tabs .todo::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;border:2px solid currentColor;margin-left:7px;vertical-align:middle}
+#strata{border-radius:26px 14px 34px 18px/18px 30px 16px 28px;overflow:hidden}
+#strata>div{display:grid;grid-template-columns:84px 170px minmax(0,1fr);align-items:center;gap:8px 16px;padding:14px 18px}
+#strata b{display:block;font:400 23px/1.1 "Caveat Brush","Segoe Print",cursive}#strata label{margin:0}#strata label span{font-weight:400;font-size:15px}
+#strata textarea{min-height:52px;field-sizing:content;resize:vertical;border-color:transparent;color:var(--ink)}
+#problems{background:var(--panel);border:2px solid var(--bad);border-radius:var(--rough);padding:16px 22px}#problems ul{margin:6px 0 0;padding-left:20px}#problems button{min-height:36px;padding:4px 0;text-align:left}
+@media(max-width:680px){.meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.meta div:first-child{grid-column:1/-1}#strata>div{grid-template-columns:72px minmax(0,1fr)}#strata textarea{grid-column:1/-1}}
+</style>
+<section id="edit" class="stack" hidden>
+  <h2>Build your quiz</h2>
+  <div class="meta">
+    <div><label for="qzTitle">Quiz title</label><input id="qzTitle" maxlength="80" placeholder="How well do you know our group chat?"></div>
+    <div><label for="qzBy">Your name</label><input id="qzBy" maxlength="40" placeholder="Optional"></div>
+    <div><label for="qzTime">Time per question</label><select id="qzTime"><option value="25">25 seconds</option><option value="45">45 seconds</option><option value="90">90 seconds</option><option value="0">No limit</option></select></div>
+  </div>
+  <div id="tabs" role="group" aria-label="Questions"></div>
+  <div><label for="qText" id="qLabel">Question</label><input id="qText" maxlength="200" placeholder="Name something you'd find in a kitchen drawer"></div>
+  <div><p class="soft" style="margin-bottom:8px">List the answers you'll accept, separated by commas or new lines. Capitals, accents, plurals and small typos are forgiven.</p>
+  <div id="strata"></div><p id="dupes" class="bad" role="status"></p></div>
+  <div class="row"><button id="mvL">Move earlier</button><button id="mvR">Move later</button><button id="delQ">Delete question</button></div>
+  <div id="problems" hidden tabindex="-1"></div>
+  <p id="editNote" hidden></p>
+  <div class="row"><button class="go" id="updBtn" hidden>Save and keep the same link</button><button class="go" id="shareBtn">Finish and get link</button><button id="testBtn">Test it yourself</button><button class="plain" id="dropBtn" hidden>Discard changes</button><span class="soft" id="saved"></span></div>
+</section>
+
+<style>
+.sharebox{background:var(--panel);border:2px solid var(--line);border-radius:26px 14px 34px 18px/18px 30px 16px 28px;padding:22px;display:grid;gap:12px;justify-items:start}
+#shortCode{font-size:clamp(48px,11vw,76px);line-height:1;letter-spacing:.08em}
+</style>
+<section id="share" class="stack" hidden>
+  <h2 id="shTitle"></h2>
+  <div class="sharebox"><h3>Send the link</h3><p class="soft" id="linkMsg" role="status"></p><input id="linkOut" readonly aria-label="Quiz link"><div class="row"><button class="go" id="cpLink">Copy link</button><button id="retry" hidden>Try for a short link again</button></div></div>
+  <div class="sharebox"><h3>Or share a code</h3><div id="shortCode" class="hand" hidden></div><p id="shortMsg" class="soft"></p><div class="row"><button id="cpShort" hidden>Copy code</button><button id="cpCode">Copy full code</button></div></div>
+  <div class="row"><button id="shPlay">Play it</button><button id="shEdit">Edit quiz</button></div>
+  <p class="soft" id="chgMsg"></p>
+</section>
+
+<style>
+#play{display:grid;grid-template-columns:92px minmax(0,1fr);gap:clamp(16px,4vw,44px)}
+#gauge{position:relative;height:500px;border-radius:0 0 40px 22px/0 0 18px 30px;margin-top:46px;background:linear-gradient(var(--w0) 20%,var(--w1) 20% 38%,var(--w2) 38% 58%,var(--w3) 58% 78%,var(--w4) 78%)}
+#gauge .wave{position:absolute;left:0;top:-11px;width:100%;height:12px}
+#gauge i{position:absolute;left:0;right:0;top:0}#gauge i.dive{transition:top 1.1s cubic-bezier(.4,0,.2,1)}
+#gauge i svg{display:block;width:62px;margin:-52px auto 0}#gauge i.dive svg{width:80px;margin-top:-19px}
+#ask{align-content:center;min-height:500px}
+#bar{height:12px;border:2px solid var(--line);border-radius:var(--rough);overflow:hidden}#bar i{display:block;height:100%;background:var(--w2)}
+#ansForm{display:flex;flex-wrap:wrap;gap:10px}#ansForm input{flex:1 1 220px;font-size:20px;min-height:56px}
+#verdict{border-radius:26px 14px 34px 18px/18px 30px 16px 28px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:8px 20px;align-items:center}
+#verdict.miss{background:var(--panel);border:2px dashed var(--soft);grid-template-columns:minmax(0,1fr)}
+#verdict div{display:grid;gap:6px;overflow-wrap:anywhere}#verdict strong{font-size:clamp(34px,6vw,50px);line-height:1;font-weight:400}
+@media(max-width:560px){#play{grid-template-columns:62px minmax(0,1fr)}#gauge i svg{width:50px;margin-top:-42px}#gauge i.dive svg{width:58px;margin-top:-14px}#verdict{grid-template-columns:minmax(0,1fr)}#verdict .whale{max-width:190px}}
+</style>
+<section id="intro" class="stack" hidden><h1 id="inTitle"></h1><p id="inMeta"></p><p>Type one answer per question. Every accepted answer finds a whale, and rarer answers find the deeper, higher-scoring ones. If an answer isn't on the list, try another before time runs out.</p><div class="row"><button class="go" id="startBtn">Set sail</button></div><div id="inWhale" class="tier0" style="background:none;max-width:440px;margin-top:14px"></div></section>
+<section id="play" hidden>
+  <div id="gauge" role="img" aria-label="Depth"><svg class="wave" viewBox="0 0 400 12" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--w0)" d="M0 12V6C20 0 34 0 50 6S84 12 100 6 134 0 150 6 184 12 200 6 234 0 250 6 284 12 300 6 334 0 350 6 384 12 400 6V12Z"/></svg><i></i></div>
+  <div id="ask" class="stack">
+    <p class="soft" id="plNum"></p><h2 id="plQ"></h2>
+    <div id="live" class="stack"><div id="bar"><i></i></div>
+      <form id="ansForm"><input id="ansIn" aria-label="Your answer" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="100" placeholder="Your answer"><button class="go" id="ansBtn">Submit</button><button type="button" id="skipBtn">Skip</button></form>
+      <p id="ansMsg" class="bad" role="status"></p></div>
+    <div id="verdict" role="status" hidden></div>
+    <div class="row"><button class="go" id="nextBtn" hidden></button></div>
+  </div>
+</section>
+
+<style>
+#endHead{border-radius:30px 16px 40px 20px/20px 34px 18px 32px;padding:clamp(24px,5vw,44px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:center}
+#endHead>div:first-child{display:grid;gap:6px;overflow-wrap:anywhere}
+#endScore{font-size:clamp(76px,16vw,132px);line-height:.9}#endScore small{font-size:.32em}
+#endList{display:grid;gap:12px}
+#endList details{border:2px solid var(--line);border-radius:22px 12px 26px 14px/14px 24px 12px 22px;overflow:hidden;background:var(--panel)}
+#endList summary{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:0 16px;align-items:center;padding:12px 18px;cursor:pointer;list-style:none;overflow-wrap:anywhere}#endList summary::-webkit-details-marker{display:none}
+#endList summary>b{font:400 32px/1 "Caveat Brush","Segoe Print",cursive}#endList summary div span{display:block}
+#endList i{display:block;border-radius:50% 46% 52% 48%/48% 52% 46% 50%;padding:13px 7px;min-height:52px}#endList i.none{border:2px dashed var(--soft)}
+#endList details p{padding:9px 18px;overflow-wrap:anywhere}
+@media(max-width:560px){#endHead{grid-template-columns:minmax(0,1fr)}#endHead .whale{max-width:220px}}
+</style>
+<section id="end" class="stack" hidden>
+  <div id="endHead"><div><p id="endTitle"></p><div id="endScore" class="hand"></div><p id="endDepth"></p></div><div id="endWhale"></div></div>
+  <div class="row"><button class="go" id="resBtn">Share results</button><button id="againBtn">Play again</button><button id="makeBtn">Make your own quiz</button><button id="remixBtn">Edit a copy of this one</button><button id="backEdit">Back to editing</button></div>
+  <textarea id="resText" readonly rows="6" aria-label="Your results as text" hidden></textarea>
+  <div><h3>Your sightings</h3><p class="soft">Open one to see every answer that counted.</p></div>
+  <div id="endList"></div>
+</section>
+<p class="soft" style="margin-top:56px;font-size:15px">Depths are rounded from how deep each whale has been known to dive. A fan-made game inspired by Krillion, not affiliated with it.</p>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+// Only for hosting the page somewhere without the Worker: its public address. The Worker version ignores it.
+const PAGE_URL='';
+// Name, points, depth in metres, editor hint. Changing a name here renames it everywhere.
+const TIERS=[['Humpback',10,600,'The first thing everyone says'],['Orca',30,1000,'Common, but not the first thought'],['Narwhal',60,1500,'Takes a moment to come up with'],['Sperm whale',85,2000,'Only someone who really knows'],["Cuvier's beaked whale",100,3000,'The answer you hope somebody finds']];
+const metres=n=>n.toLocaleString('en')+' m';
+// On its own website the server sets KRILL_API and stores quizzes; inside Claude the page uses Claude's storage.
+const API=!!window.KRILL_API;
+const MAXQ=15,$=id=>document.getElementById(id);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+
+/* ---------- answers ---------- */
+const split=s=>{const seen=new Set();return String(s).split(/[,\n]/).map(x=>x.trim()).filter(x=>x&&!seen.has(norm(x))&&seen.add(norm(x)))};
+function norm(s){
+  const low=String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC');
+  const n=low.replace(/&/g,' and ').replace(/['’`]/g,'').replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim().replace(/^(the|an|a) (?=.)/,'');
+  return n||low.trim();
+}
+const stem=s=>s.length>3?s.replace(/s$/,''):s;
+function dist(a,b){
+  let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}
+  return p[b.length];
+}
+// Exact match first, then plurals, then small typos that keep the first letter.
+function match(q,text){
+  const g=norm(text);if(!g)return null;
+  const all=q.a.flatMap((list,t)=>list.map(x=>({t,x,n:norm(x)})));
+  const hit=all.find(o=>o.n===g)||all.find(o=>stem(o.n)===stem(g));if(hit)return hit;
+  if(/\d/.test(g))return null;
+  let best=null,bd=9;
+  for(const o of all){const L=Math.min(o.n.length,g.length),max=L>=9?2:L>=5?1:0;
+    if(!max||o.n[0]!==g[0]||Math.abs(o.n.length-g.length)>max||/\d/.test(o.n))continue;
+    const d=dist(g,o.n);if(d<=max&&d<bd){best=o;bd=d}}
+  return best;
+}
+
+/* ---------- quiz <-> code. Letters, digits and hyphens only, so it survives in a link ---------- */
+const pipe=async(bytes,stream,cap)=>{const r=new Blob([bytes]).stream().pipeThrough(stream).getReader(),out=[];let n=0;
+  for(;;){const {done,value}=await r.read();if(done)break;n+=value.length;if(n>cap)throw Error('too big');out.push(value)}
+  return new Uint8Array(await new Blob(out).arrayBuffer())};
+const b64=u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s).replace(/=/g,'').replace(/\+/g,'-0').replace(/\//g,'-1')};
+const unb64=s=>Uint8Array.from(atob(s.replace(/-0/g,'+').replace(/-1/g,'/')),c=>c.charCodeAt(0));
+async function encode(q){
+  const raw=new TextEncoder().encode(JSON.stringify([q.title,q.by,q.time,q.qs.map(x=>[x.q,...x.a.map(l=>l.join('\n'))])]));
+  try{return 'kz-'+b64(await pipe(raw,new CompressionStream('deflate-raw'),1e6))}catch{return 'kr-'+b64(raw)}
+}
+async function decode(code){
+  let u=unb64(code.slice(3));
+  if(code.startsWith('kz-'))u=await pipe(u,new DecompressionStream('deflate-raw'),4e5);
+  const [title,by,time,qs]=JSON.parse(new TextDecoder().decode(u));
+  if(!Array.isArray(qs)||!qs.length||qs.length>MAXQ)throw Error('bad quiz');
+  return {title:String(title).slice(0,80),by:String(by||'').slice(0,40),time:[0,25,45,90].includes(time)?time:25,
+    qs:qs.map(r=>({q:String(r[0]).slice(0,200),a:TIERS.map((_,i)=>split(r[i+1]||''))}))};
+}
+
+/* ---------- short codes in shared storage; the page works without it ---------- */
+const dbP=(async()=>{try{return await window.claude?.use?.('db')??null}catch{return null}})();
+const within=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('timeout')),ms))]);
+const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+// The edit key stays in the maker's browser, so players can open a quiz but not overwrite it.
+const newKey=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function updateShort(id,code,key){
+  if(API){const r=await within(fetch('/api/quiz/'+id,{method:'PUT',body:code,headers:{'x-edit-key':key}}),10000);if(!r.ok)throw Error(r.status===403?'locked':'not saved');return}
+  const db=await within(dbP,8000);if(!db)throw Error('not saved');await within(db.doc('quizzes/'+id).set({code}),8000);
+}
+async function saveShort(code,key){
+  if(API){const r=await within(fetch('/api/quiz',{method:'POST',body:code,headers:{'x-edit-key':key}}),10000);if(!r.ok)throw Error('not saved');return (await r.json()).id}
+  const db=await within(dbP,8000);if(!db)throw Error('no storage');
+  for(let i=0;i<3;i++){const id=[...crypto.getRandomValues(new Uint8Array(6))].map(b=>ABC[b%ABC.length]).join(''),d=db.doc('quizzes/'+id);
+    if((await within(d.get(),8000)).exists)continue;
+    await within(d.set({code}),8000);return id}
+  throw Error('no free code');
+}
+async function loadShort(id){
+  if(API){const r=await within(fetch('/api/quiz/'+id),10000);if(r.status===404)throw Error('none');if(!r.ok)throw Error('server');return (await r.json()).code}
+  const db=await within(dbP,10000).catch(()=>null);if(!db)throw Error('nodb');
+  const s=await within(db.doc('quizzes/'+id).get(),10000);if(!s.exists)throw Error('none');
+  return s.data().code;
+}
+async function resolve(text){
+  const s=text.trim(),h=(s.includes('#')?s.slice(s.indexOf('#')+1):s).replace(/\s+/g,'');
+  if(/^k[zr]-/.test(h)){try{const q=await decode(h);return {q,ref:h}}catch{throw Error('That code is damaged or cut short. Ask for the link again and copy all of it.')}}
+  const id=h.toUpperCase();
+  if(/^[A-Z0-9]{6}$/.test(id)){let c;try{c=await loadShort(id)}catch(e){throw Error(e.message==='none'?'No quiz has that code. Check it for typos.':API?'The quiz couldn’t be loaded. Check your connection and try again.':'Short codes need you to be signed in to Claude. Ask your friend for the full link instead.')}
+    try{return {q:await decode(c),ref:id}}catch{throw Error('That quiz is damaged and can’t be opened.')}}
+  throw Error('That doesn’t look like a quiz code or link.');
+}
+
+/* ---------- state ---------- */
+const blankQ=()=>({q:'',a:['','','','','']}),blank=()=>({title:'',by:'',time:25,qs:[blankQ()]});
+let view='home',draft=store.get('krill-draft',null)||blank(),cur=0,quiz=null,quizCode='',testing=false,game=null,made=null,tick=0,busy=false;
+const VIEWS=['home','edit','share','intro','play','end'];
+function show(v){view=v;$('brand').hidden=v==='home';clearInterval(tick);VIEWS.forEach(x=>$(x).hidden=x!==v);if(v==='home')drawMine();scrollTo(0,0)}
+let toastT;function toast(msg,label,fn){const t=$('toast');t.replaceChildren(msg);if(label)t.append(el('button',{textContent:label,onclick(){t.hidden=true;fn()}}));t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,label?8000:2500)}
+async function copy(text,box,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg)}
+  catch{if(box){box.hidden=false;box.value=text;box.focus();box.select()}toast('Copying is blocked here. Select the text and copy it.')}
+}
+const linkFor=c=>(API?location.origin+'/':PAGE_URL||location.href.split('#')[0])+'#'+c;
+
+/* ---------- the whales: 240x110 ink drawings facing left. Fixed strings, never user text ---------- */
+const FLUKE='M207 37C205 25 193 18 177 19C186 7 205 9 214 22C220 9 231 4 239 6C240 19 231 31 218 38Z';
+const ART=[
+ // humpback: long flipper, knobbly head, throat grooves
+ ['M12 60C16 44 40 32 74 30C108 28 128 32 142 37L150 31L157 42C178 48 196 46 208 33L218 37C212 58 190 68 160 76C124 88 60 92 30 78C18 72 11 67 12 60Z','M84 72C90 92 112 108 142 108C136 94 118 78 104 69Z',
+  '<path class="pale" d="M15 66C36 72 62 74 86 76C96 80 100 82 104 85C76 89 46 85 30 78C21 74 16 70 15 66Z"/><path class="ln" d="M13 60C30 62 46 68 60 63"/><path class="ln hair" d="M19 70C42 77 62 79 90 80M27 76C46 82 66 84 92 84M98 80c8 9 18 16 28 21"/><g class="dot"><circle cx="66" cy="59" r="3"/><circle cx="26" cy="49" r="1.8"/><circle cx="36" cy="43" r="1.8"/><circle cx="47" cy="39" r="1.8"/><circle cx="38" cy="51" r="1.6"/></g>'],
+ // orca: tall fin, white eye patch and belly
+ ['M16 58C20 42 44 32 80 31L98 31C101 18 107 8 118 1C119 14 122 26 129 35C160 40 190 46 208 33L218 37C210 58 186 67 156 73C116 83 56 85 30 75C18 70 14 64 16 58Z','M76 68C74 86 84 100 100 104C107 90 102 76 94 67Z',
+  '<path class="pale" d="M18 64C34 69 56 69 78 73C108 74 134 66 158 63C154 70 142 75 128 78C94 84 56 84 32 75C24 72 19 68 18 64Z"/><ellipse class="pale" cx="59" cy="48" rx="12" ry="5" transform="rotate(-14 59 48)"/><path class="pale" d="M128 38c10 1 18 3 26 7-9 1-20-1-26-7Z" opacity=".55"/><circle class="pale" cx="44" cy="55" r="2.2"/>'],
+ // narwhal: long spiral tusk, speckled back, no back fin
+ ['M52 56C53 42 66 34 88 32C120 29 150 36 170 41C188 45 200 44 208 33L218 37C212 58 192 67 164 73C130 82 84 82 64 73C54 69 51 63 52 56Z','M88 72C87 86 100 97 116 97C116 87 109 78 101 70Z',
+  '<path class="pale" d="M54 54L2 40L54 60Z"/><path class="ln" d="M54 54L2 40L54 60"/><path class="ln hair" d="M14 43l1 3M23 45l1 4M32 47l1 5M41 50l1 5M54 63C61 66 67 66 72 63"/><g class="dot"><circle cx="76" cy="54" r="3"/><ellipse cx="98" cy="42" rx="5" ry="2.4"/><ellipse cx="114" cy="39" rx="4" ry="2"/><ellipse cx="112" cy="49" rx="4" ry="2.2"/><ellipse cx="129" cy="44" rx="6" ry="2.6"/><ellipse cx="146" cy="43" rx="4" ry="2"/><ellipse cx="142" cy="52" rx="5" ry="2.2"/><ellipse cx="160" cy="49" rx="5" ry="2.2"/><ellipse cx="176" cy="50" rx="4" ry="1.8"/><circle cx="126" cy="54" r="1.8"/><circle cx="88" cy="40" r="1.8"/><circle cx="156" cy="57" r="1.7"/><circle cx="100" cy="53" r="1.6"/></g>'],
+ // sperm whale: square head, thin jaw, knuckled back
+ ['M10 34C12 27 20 25 32 25C70 23 110 25 140 34L150 31L158 40L166 39L173 45C188 47 200 44 208 33L218 37C212 58 192 68 164 74C136 83 104 83 84 76L74 72C52 74 30 76 14 72C9 60 8 46 10 34Z','M98 73C96 88 108 97 124 98C126 87 120 78 112 71Z',
+  '<path class="body" d="M80 74C58 82 36 85 23 81C34 76 52 75 74 71Z"/><path class="ln" d="M80 74C58 82 36 85 23 81C34 76 52 75 74 71"/><path class="ln hair" d="M20 38c14-3 28-3 42-2M112 44c12 1 22 3 32 6M108 54c16 2 32 4 48 3M118 64c12 1 24 0 34-2M22 60c10 2 22 2 32 0"/><circle class="dot" cx="84" cy="62" r="3"/>'],
+ // Cuvier's beaked whale: short beak, pale head, small fin far back, scratches
+ ['M10 60C16 55 24 54 30 52C38 40 56 34 80 33C112 32 132 36 146 40C150 33 156 29 164 27C162 35 164 40 169 45C186 48 200 44 208 33L218 37C212 58 190 68 160 75C120 85 64 85 36 73C26 68 16 66 10 60Z','M80 76C82 88 92 95 106 96C104 86 98 78 92 74Z',
+  '<path class="pale" d="M10 60C16 55 24 54 30 52C38 40 54 35 74 34C78 46 73 64 61 80C50 78 42 76 36 73C26 68 16 66 10 60Z"/><path class="ln" d="M11 61C22 63 32 65 42 61"/><path class="ln hair" d="M92 44l26 16M104 40l22 24M128 44l-20 22M140 48l10 14M150 50l-14 16"/><circle cx="54" cy="55" r="3" fill="#141f49"/>']];
+function whale(t){const [b,f,x]=ART[t];
+  return `<svg class="whale" viewBox="0 0 240 112" aria-hidden="true"><g filter="url(#wob)"><g transform="translate(3 3)"><path class="body" d="${b}"/><path class="body" d="${FLUKE}"/></g>${x}<path class="ln" d="${b}"/><path class="ln" d="${FLUKE}"/><path class="body" d="${f}"/><path class="ln" d="${f}"/></g></svg>`}
+const art=(t,cls='')=>{const d=el('div',{className:cls});d.innerHTML=whale(t);return d.firstChild};
+const WAVE='M0 12V6C20 0 34 0 50 6S84 12 100 6 134 0 150 6 184 12 200 6 234 0 250 6 284 12 300 6 334 0 350 6 384 12 400 6V12Z';
+$('layers').innerHTML=TIERS.map(([n,p,m],i)=>`<div class="layer tier${i}"><svg class="wave" viewBox="0 0 400 12" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--w${i})" d="${WAVE}"/></svg><div><span class="hand">${n}</span><small>${p} points, ${m.toLocaleString('en')} m</small></div>${whale(i)}</div>`).join('');
+$('sky').innerHTML='<g fill="none" stroke="var(--soft)" stroke-width="2" stroke-linecap="round"><path d="M40 34c6-7 11-7 15 0 4-7 9-7 15 0M88 56c4-5 8-5 11 0 3-5 7-5 11 0"/></g>';
+$('inWhale').append(art(0));
+
+/* ---------- quizzes made in this browser ---------- */
+const mine=()=>store.get('krill-mine',[]),same=(a,b)=>(a.short||a.code)===(b.short||b.code);
+const putMine=(r,old=r)=>store.set('krill-mine',[r,...mine().filter(x=>!same(x,old))].slice(0,50));
+// Quizzes made before edit keys existed get one the next time their maker visits.
+async function claim(){if(!API)return;for(const r of mine().filter(x=>x.short&&!x.key)){const key=newKey();try{await updateShort(r.short,r.code,key);store.set('krill-mine',mine().map(x=>x.short===r.short?{...x,key}:x))}catch{}}}
+
+/* ---------- home ---------- */
+function drawMine(){
+  const m=store.get('krill-mine',[]);$('mine').hidden=!m.length;
+  $('mineList').replaceChildren(...m.map(r=>el('li',{},el('div',{},el('b',{textContent:r.title}),el('span',{className:'soft',textContent:' '+r.n+(r.n===1?' question':' questions')})),
+    el('button',{textContent:'Share',onclick(){made=r;drawShare()}}),
+    el('button',{textContent:'Edit',async onclick(){try{const q=await decode(r.code);const old=draft;draft={...toDraft(q),from:r.short};cur=0;openEdit();if(old.title||old.qs.some(x=>x.q))toast('Opened “'+r.title+'”.','Back to previous draft',()=>{draft=old;cur=0;openEdit()})}catch{toast('That quiz couldn’t be opened.')}}}),
+    el('button',{className:'plain',textContent:'Remove',onclick(){const all=store.get('krill-mine',[]);store.set('krill-mine',all.filter(x=>!same(x,r)));drawMine();toast('Removed from this list. Its link still works.','Undo',()=>{store.set('krill-mine',all);drawMine()})}}))));
+  $('newBtn').textContent=draft.title||draft.qs.some(x=>x.q)?'Continue your quiz':'Make a quiz';
+}
+const toDraft=q=>({title:q.title,by:q.by,time:q.time,qs:q.qs.map(x=>({q:x.q,a:x.a.map(l=>l.join(', '))}))});
+$('brand').onclick=()=>show('home');
+$('newBtn').onclick=()=>openEdit();
+async function join(text){
+  if(busy)return;busy=true;$('joinMsg').className='soft';$('joinMsg').textContent='Finding the quiz…';
+  try{const {q,ref}=await resolve(text);$('joinMsg').textContent='';$('codeIn').value='';openQuiz(q,ref)}
+  catch(e){show('home');$('joinMsg').className='bad';$('joinMsg').textContent=e.message}
+  busy=false;
+}
+$('joinForm').onsubmit=e=>{e.preventDefault();if($('codeIn').value.trim())join($('codeIn').value)};
+
+/* ---------- editor ---------- */
+TIERS.forEach(([n,p,,hint],i)=>{
+  const ta=el('textarea',{id:'tier'+i,rows:1,maxLength:3000,placeholder:hint});
+  ta.oninput=()=>{draft.qs[cur].a[i]=ta.value;changed()};
+  const lab=el('label',{htmlFor:'tier'+i},el('b',{textContent:n}),el('span',{id:'cnt'+i}));
+  $('strata').append(el('div',{className:'tier'+i},art(i),lab,ta));
+});
+function save(){$('saved').textContent=store.set('krill-draft',draft)?'Draft saved in this browser':''}
+function dupes(q){const at=new Map(),out=[];q.a.forEach((s,t)=>split(s).forEach(x=>{const n=norm(x);if(at.has(n))out.push(`“${x}” is in both ${TIERS[at.get(n)][0]} and ${TIERS[t][0]}`);else at.set(n,t)}));return out}
+const issues=q=>[...(q.q.trim()?[]:['has no question text']),...TIERS.flatMap(([n],t)=>split(q.a[t]).length?[]:['needs an answer for '+n]),...dupes(q)];
+function changed(){save();drawTabs();counts();$('problems').hidden=true}
+function counts(){const q=draft.qs[cur];TIERS.forEach(([,p],i)=>{const n=split(q.a[i]).length;$('cnt'+i).textContent=p+' points, '+n+(n===1?' answer':' answers')});$('dupes').textContent=dupes(q).map(x=>x+'.').join(' ')}
+function drawTabs(){
+  const foc=document.activeElement?.closest?.('#tabs')!=null;
+  $('tabs').replaceChildren(...draft.qs.map((q,i)=>{const b=el('button',{textContent:i+1,className:issues(q).length?'todo':'',onclick(){cur=i;drawQ()}});b.setAttribute('aria-current',i===cur);b.setAttribute('aria-label','Question '+(i+1)+(issues(q).length?', unfinished':''));return b}),
+    el('button',{textContent:'Add question',disabled:draft.qs.length>=MAXQ,onclick(){draft.qs.push(blankQ());cur=draft.qs.length-1;save();drawQ();$('qText').focus()}}));
+  if(foc)$('tabs').children[cur].focus();
+}
+function drawQ(){
+  const q=draft.qs[cur];$('qText').value=q.q;$('qLabel').textContent='Question '+(cur+1);TIERS.forEach((_,i)=>$('tier'+i).value=q.a[i]);
+  $('mvL').disabled=cur===0;$('mvR').disabled=cur===draft.qs.length-1;$('delQ').disabled=draft.qs.length===1;drawTabs();counts();
+}
+function openEdit(){show('edit');cur=Math.min(cur,draft.qs.length-1);$('qzTitle').value=draft.title;$('qzBy').value=draft.by;$('qzTime').value=draft.time;$('problems').hidden=true;
+  const r=origin();$('updBtn').hidden=$('dropBtn').hidden=$('editNote').hidden=!r;$('shareBtn').className=r?'':'go';$('shareBtn').textContent=r?'Save as a new quiz with a new link':'Finish and get link';
+  if(r)$('editNote').textContent='You’re editing a quiz you already shared (code '+r.short+'). Keep the same link to update it for everyone, or make a new link and leave the original as it was.';
+  drawQ();save()}
+const origin=()=>draft.from&&mine().find(r=>r.short===draft.from);
+$('qzTitle').oninput=e=>{draft.title=e.target.value;changed()};$('qzBy').oninput=e=>{draft.by=e.target.value;changed()};$('qzTime').onchange=e=>{draft.time=+e.target.value;changed()};
+$('qText').oninput=e=>{draft.qs[cur].q=e.target.value;changed()};
+const move=d=>{const [q]=draft.qs.splice(cur,1);cur+=d;draft.qs.splice(cur,0,q);save();drawQ()};
+$('mvL').onclick=()=>move(-1);$('mvR').onclick=()=>move(1);
+$('delQ').onclick=()=>{const i=cur,d=draft,[q]=d.qs.splice(i,1);cur=Math.min(i,d.qs.length-1);save();drawQ();toast('Question deleted.','Undo',()=>{if(draft!==d)return;d.qs.splice(i,0,q);cur=i;save();if(view==='edit')drawQ()})};
+function finish(){
+  const bad=[...(draft.title.trim()?[]:[[-1,'The quiz needs a title']]),...draft.qs.flatMap((q,i)=>issues(q).map(m=>[i,'Question '+(i+1)+(m[0]==='“'?': ':' ')+m]))];
+  if(bad.length){
+    $('problems').replaceChildren(el('b',{textContent:'Almost there. Fix these first:'}),el('ul',{},...bad.map(([i,m])=>el('li',{},el('button',{className:'plain',textContent:m,onclick(){if(i<0)$('qzTitle').focus();else{cur=i;drawQ();$('qText').focus()}}})))));
+    $('problems').hidden=false;$('problems').focus();return null}
+  return {title:draft.title.trim(),by:draft.by.trim(),time:draft.time,qs:draft.qs.map(q=>({q:q.q.trim(),a:q.a.map(split)}))};
+}
+$('testBtn').onclick=()=>{const q=finish();if(q)openQuiz(q,'',true)};
+// Once saved, the draft lives in "Your quizzes", so the next visit starts fresh.
+const doneEditing=r=>{made=r;draft=blank();store.set('krill-draft',draft);cur=0};
+$('shareBtn').onclick=async()=>{
+  if(busy)return;const q=finish();if(!q)return;busy=true;
+  const code=await encode(q),r=!origin()&&mine().find(x=>x.code===code)||{title:q.title,n:q.qs.length,code,short:'',key:newKey()};
+  putMine(r);doneEditing(r);busy=false;drawShare();
+};
+$('updBtn').onclick=async()=>{
+  const old=origin();if(busy||!old)return;const q=finish();if(!q)return;busy=true;$('updBtn').disabled=true;$('updBtn').textContent='Saving…';
+  try{const code=await encode(q),key=old.key||newKey();await updateShort(old.short,code,key);
+    const r={...old,title:q.title,n:q.qs.length,code,key};putMine(r,old);doneEditing(r);drawShare(true)}
+  catch(e){toast(e.message==='locked'?'This quiz can only be changed in the browser that made it. You can still save it as a new one.':'Couldn’t save. Your changes are still here, so try again in a moment.','OK',()=>{})}
+  busy=false;$('updBtn').disabled=false;$('updBtn').textContent='Save and keep the same link';
+};
+$('dropBtn').onclick=()=>{const d=draft;draft=blank();cur=0;save();show('home');toast('Changes discarded. The shared quiz is as it was.','Undo',()=>{draft=d;openEdit()})};
+
+/* ---------- share ---------- */
+const ref=r=>r.short||r.code;
+async function drawShare(updated){
+  const r=made;show('share');$('shTitle').textContent='“'+r.title+'” is '+(updated===true?'updated':'ready');
+  const put=wait=>{if(made!==r)return;
+    $('linkOut').value=wait?'':linkFor(ref(r));$('cpLink').disabled=wait;$('retry').hidden=wait||!!r.short;
+    $('linkMsg').textContent=wait?'Making your link…':!r.short?'A short link couldn’t be made just now, so this long one holds the whole quiz.':updated===true?'Same link as before. It now opens the new version, though that can take a minute to reach everyone.':API?'Anyone can open it. No account needed.':'Friends need to be signed in to Claude to open it.';
+    $('shortCode').hidden=$('cpShort').hidden=!r.short;$('shortCode').textContent=r.short;
+    $('cpCode').hidden=API&&!!r.short;$('chgMsg').textContent=r.short?'Need to change something later? Edit the quiz and you can keep this link.':'This long link can’t be updated later, because the quiz is inside it.';
+    $('shortMsg').textContent=(r.short?'Friends type this on the front page.':'')+(API&&r.short?'':' The full code holds the whole quiz, so it also works on another copy of this site.')};
+  put(!r.short);if(r.short)return;
+  try{r.key||=newKey();r.short=await saveShort(r.code,r.key);store.set('krill-mine',mine().map(x=>x.code===r.code&&!x.short?r:x))}catch{}
+  put(false);
+}
+$('retry').onclick=()=>drawShare();
+$('cpLink').onclick=()=>copy(linkFor(ref(made)),$('linkOut'),'Link copied');
+$('cpShort').onclick=()=>copy(made.short,null,'Code copied');
+$('cpCode').onclick=()=>copy(made.code,$('linkOut'),'Full code copied');
+$('shPlay').onclick=async()=>openQuiz(await decode(made.code),ref(made));
+$('shEdit').onclick=async()=>{draft={...toDraft(await decode(made.code)),from:made.short};cur=0;openEdit()};
+
+/* ---------- play ---------- */
+function openQuiz(q,code,test=false){
+  quiz=q;quizCode=code;testing=test;game=null;show('intro');$('inTitle').textContent=q.title;
+  const n=q.qs.length;$('inMeta').textContent=(q.by?'Made by '+q.by+'. ':'')+n+(n===1?' question, ':' questions, ')+(q.time?q.time+' seconds each.':'no time limit.');
+}
+const score=()=>game.r.reduce((s,r)=>s+(r.t<0?0:TIERS[r.t][1]),0);
+$('startBtn').onclick=$('againBtn').onclick=()=>{game={i:0,r:[]};ask()};
+// The boat waits at the surface; an accepted answer sends that whale down to its own layer.
+function gauge(t=-1){const i=$('gauge').lastElementChild;clearTimeout(gauge.t);
+  i.className=t<0?'':'dive tier'+t;i.style.background='none';i.replaceChildren(t<0?$('boat').cloneNode(true):art(t));i.firstChild.removeAttribute('id');
+  i.style.top='0';if(t>=0)gauge.t=setTimeout(()=>i.style.top=[10,29,48,68,89][t]+'%',60);
+  $('gauge').setAttribute('aria-label',t<0?'Boat at the surface':TIERS[t][0]+' at '+metres(TIERS[t][2]))}
+function ask(){
+  show('play');const q=quiz.qs[game.i];$('plNum').textContent='Question '+(game.i+1)+' of '+quiz.qs.length;$('plQ').textContent=q.q;
+  $('live').hidden=false;$('verdict').hidden=$('nextBtn').hidden=true;$('ansIn').value='';$('ansMsg').textContent='';gauge();$('ansIn').focus();
+  $('bar').hidden=!quiz.time;
+  if(quiz.time){const end=Date.now()+quiz.time*1000,run=()=>{const left=end-Date.now();$('bar').firstChild.style.width=Math.max(0,left/quiz.time/10)+'%';if(left<=0){
+      // Give a typed but unsent answer its chance when time runs out.
+      const g=$('ansIn').value.trim(),m=g&&match(q,g);land(m?{t:m.t,x:m.x,g}:{t:-1,g:'',why:'Out of time'})}};run();tick=setInterval(run,100)}
+}
+$('ansForm').onsubmit=e=>{e.preventDefault();if($('live').hidden)return;const g=$('ansIn').value.trim();if(!g)return;const m=match(quiz.qs[game.i],g);
+  if(m)land({t:m.t,x:m.x,g});else{$('ansMsg').textContent='“'+g+'” isn’t on the list. Try another.';$('ansIn').select()}};
+$('skipBtn').onclick=()=>land({t:-1,g:'',why:'Skipped'});
+function land(r){clearInterval(tick);game.r.push(r);verdict();$('nextBtn').focus()}
+function verdict(){
+  const r=game.r[game.i],v=$('verdict'),last=game.i===quiz.qs.length-1;gauge(r.t);$('live').hidden=true;v.hidden=$('nextBtn').hidden=false;
+  v.className=r.t<0?'miss':'tier'+r.t;
+  v.replaceChildren(el('div',{},el('strong',{className:'hand',textContent:r.t<0?r.why:TIERS[r.t][0]}),
+    el('span',{textContent:r.t<0?'Nothing surfaced this time.':(norm(r.g)===norm(r.x)?r.x:r.g+', counted as '+r.x)}),
+    ...(r.t<0?[]:[el('b',{textContent:TIERS[r.t][1]+' points, down at '+metres(TIERS[r.t][2])})])),...(r.t<0?[]:[art(r.t)]));
+  $('nextBtn').textContent=last?'See your results':'Next question';
+}
+$('nextBtn').onclick=()=>{if(game.i<quiz.qs.length-1){game.i++;ask()}else drawEnd()};
+const best=()=>Math.max(...game.r.map(r=>r.t));
+function drawEnd(){
+  show('end');const s=score(),max=quiz.qs.length*100;$('endTitle').textContent=quiz.title;$('endScore').replaceChildren(String(s),el('small',{textContent:' / '+max}));const top=best();
+  $('endDepth').textContent=top<0?'No whales today. The sea keeps its secrets.':'Deepest sighting: '+TIERS[top][0]+', '+metres(TIERS[top][2])+'.';
+  $('endHead').className='tier'+Math.max(top,0);$('endWhale').replaceChildren(...(top<0?[]:[art(top)]));
+  $('resText').hidden=true;$('backEdit').hidden=!testing;$('makeBtn').hidden=$('remixBtn').hidden=testing;$('resBtn').hidden=testing;
+  $('endList').replaceChildren(...quiz.qs.map((q,i)=>{const r=game.r[i];
+    return el('details',{},el('summary',{},el('i',{className:r.t<0?'none':'tier'+r.t},...(r.t<0?[]:[art(r.t)])),el('div',{},el('span',{textContent:q.q}),el('span',{className:'soft',textContent:r.t<0?r.why:r.g+' ('+TIERS[r.t][0]+')'})),el('b',{textContent:r.t<0?0:TIERS[r.t][1]})),
+      ...q.a.map((l,t)=>el('p',{className:'tier'+t},el('b',{textContent:TIERS[t][0]+': '}),l.join(', '))))}));
+}
+function resultText(){
+  const seen=TIERS.map(([n],t)=>[n,game.r.filter(r=>r.t===t).length]).filter(x=>x[1]).reverse().map(([n,c])=>c+' × '+n);
+  return ['🐋 Whale Watching: '+quiz.title,score()+'/'+quiz.qs.length*100+' points',seen.length?'Spotted: '+seen.join(', '):'Spotted: no whales at all',...(quizCode?['','Can you find a deeper one?',linkFor(quizCode)]:[])].join('\n');
+}
+$('remixBtn').onclick=()=>{const old=draft;draft=toDraft(quiz);cur=0;openEdit();if(old.title||old.qs.some(x=>x.q))toast('Opened a copy.','Back to previous draft',()=>{draft=old;cur=0;openEdit()})};
+$('resBtn').onclick=async()=>{
+  // Phones get the normal share sheet; everything else copies.
+  if(API&&navigator.share&&matchMedia('(pointer:coarse)').matches){try{return await navigator.share({text:resultText()})}catch(e){if(e.name==='AbortError')return}}
+  copy(resultText(),$('resText'),'Results copied. Paste them to your friends.')};
+$('makeBtn').onclick=()=>openEdit();$('backEdit').onclick=()=>openEdit();
+
+/* ---------- start: keep your place if the page updates, else open the quiz in the link ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({view,draft,cur,quiz,quizCode,testing,game,made}));
+function start(d){
+  claim();
+  d=d||{};
+  if(d.view&&d.view!=='home'){({draft,cur,quiz,quizCode,testing,game,made}=d);
+    if(view!==d.view){if(d.view==='edit')return openEdit();if(d.view==='share')return drawShare();if(d.view==='intro')return openQuiz(quiz,quizCode,testing);
+      if(d.view==='end')return drawEnd();if(d.view==='play'){const done=game.r[game.i];ask();if(done){clearInterval(tick);verdict()}return}}}
+  show('home');if(location.hash.length>1)join(location.hash);
+}
+addEventListener('hashchange',()=>{if(/^#(k[zr]-|[A-Za-z0-9]{6}$)/.test(location.hash))join(location.hash)});
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

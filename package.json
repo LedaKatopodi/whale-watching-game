@@ -1,0 +1,14 @@
+{
+  "name": "whale-watching",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Make a rare-answer quiz and share it with friends",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test",
+    "dev": "npx wrangler@4 dev",
+    "deploy": "npx wrangler@4 deploy"
+  },
+  "engines": { "node": ">=22" }
+}
